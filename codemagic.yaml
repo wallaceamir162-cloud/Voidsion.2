@@ -1,1 +1,35 @@
 
+workflows:
+  voidsion-android:
+    name: Voidsion Android APK
+    max_build_duration: 60
+    instance_type: linux_x2
+
+    environment:
+      java: 17
+
+    scripts:
+      - name: Extract Voidsion project
+        script: |
+          mkdir -p extracted
+          unzip -q Voidsion-Android-v0.3-floating-V.zip -d extracted
+
+      - name: Build Android APK
+        script: |
+          wget -q https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          unzip -q gradle-8.11.1-bin.zip -d "$HOME"
+          export PATH="$HOME/gradle-8.11.1/bin:$PATH"
+
+          PROJECT_DIR=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Could not find the Android project"
+            exit 1
+          fi
+
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+    artifacts:
+      - "**/build/outputs/apk/debug/*.apk"
+
